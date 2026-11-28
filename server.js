@@ -22,6 +22,7 @@ import seedProducts from "./seed/products.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Security
 app.use(
   helmet({
     crossOriginResourcePolicy: {
@@ -30,6 +31,7 @@ app.use(
   })
 );
 
+// CORS
 app.use(
   cors({
     origin: (
@@ -38,6 +40,7 @@ app.use(
   })
 );
 
+// Middleware
 app.use(express.json({ limit: "1mb" }));
 
 if (process.env.NODE_ENV !== "production") {
@@ -46,6 +49,7 @@ if (process.env.NODE_ENV !== "production") {
 
 app.use("/uploads", express.static(UPLOAD_DIR));
 
+// Database seeding
 async function seedIfEmpty() {
   try {
     if ((await Product.countDocuments()) === 0) {
@@ -83,7 +87,7 @@ async function seedIfEmpty() {
   }
 }
 
-// Initialize database only once per running instance
+// Initialize database once per running instance
 let initializationPromise = null;
 
 function initializeApp() {
@@ -104,7 +108,23 @@ function initializeApp() {
   return initializationPromise;
 }
 
-// Ensure DB is ready before handling API requests
+// Root route
+app.get("/", (req, res) => {
+  res.json({
+    ok: true,
+    message: "Welcome to Aurelle Jewellery API",
+  });
+});
+
+// Health check
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+    message: "Aurelle API is running",
+  });
+});
+
+// Ensure database is ready before API requests
 app.use(async (req, res, next) => {
   try {
     await initializeApp();
@@ -114,15 +134,13 @@ app.use(async (req, res, next) => {
   }
 });
 
-app.get("/api/health", (req, res) => {
-  res.json({ ok: true, message: "Aurelle API is running" });
-});
-
+// API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/upload", uploadRoutes);
 
+// Error handling
 app.use(notFound);
 app.use(errorHandler);
 
