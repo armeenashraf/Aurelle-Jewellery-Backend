@@ -22,6 +22,33 @@ import seedProducts from "./seed/products.js";
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Allowed frontend origins
+const allowedOrigins = (
+  process.env.CLIENT_URL || "http://localhost:5173"
+)
+  .split(",")
+  .map((url) => url.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+// CORS - Must run before other middleware
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests without an Origin header
+      // and requests from configured frontend domains
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.log("Blocked CORS origin:", origin);
+      return callback(null, false);
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    optionsSuccessStatus: 204,
+  })
+);
+
 // Security
 app.use(
   helmet({
@@ -31,23 +58,24 @@ app.use(
   })
 );
 
-// CORS
-app.use(
-  cors({
-    origin: (
-      process.env.CLIENT_URL || "http://localhost:5173"
-    ).split(","),
-  })
-);
-
-// Middleware
+// Body parser
 app.use(express.json({ limit: "1mb" }));
 
+// Logging
 if (process.env.NODE_ENV !== "production") {
   app.use(morgan("dev"));
 }
 
+// Static uploads
 app.use("/uploads", express.static(UPLOAD_DIR));
+
+// Root route
+app.get("/", (req, res) => {
+  res.json({
+    ok: true,
+    message: "Welcome to Aurelle Jewellery API",
+  });
+});
 
 // Database seeding
 async function seedIfEmpty() {
@@ -107,14 +135,6 @@ function initializeApp() {
 
   return initializationPromise;
 }
-
-// Root route
-app.get("/", (req, res) => {
-  res.json({
-    ok: true,
-    message: "Welcome to Aurelle Jewellery API",
-  });
-});
 
 // Health check
 app.get("/api/health", (req, res) => {
